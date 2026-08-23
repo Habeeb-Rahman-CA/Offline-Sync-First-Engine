@@ -1,0 +1,26 @@
+{
+  "name": "offline-sync-first-engine",
+  "version": "1.0.0",
+  "description": "Production-grade Offline-First Sync Engine using CRDTs, Vector Clocks, SQLite, and WebSockets",
+  "main": "dist/server/server.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "ts-node src/test/SyncEngine.test.ts",
+    "start": "ts-node src/web/server.ts",
+    "dev": "ts-node-dev --respawn --transpile-only src/web/server.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.0",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.1",
+    "@types/ws": "^8.5.13",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline-First Sync Engine Studio</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Flaticon UIcons -->
+  <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
+  <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/2.6.0/uicons-solid-rounded/css/uicons-solid-rounded.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="main-header">
+      <div class="brand">
+        <div class="logo-icon">
+          <i class="fi fi-rr-refresh"></i>
+        </div>
+        <div>
+          <h1>SYNC-CORE <span class="badge-tag">Offline-First Engine</span></h1>
+          <p class="subtitle">Distributed CRDTs • Vector Clocks • SQLite Journal • Handshake Replication</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-run-scenario" class="btn btn-primary pulse-btn">
+          <i class="fi fi-rr-bolt"></i> Run Offline Conflict Demo
+        </button>
+        <button id="btn-sync-all" class="btn btn-secondary">
+          <i class="fi fi-rr-sync"></i> Force Sync All
+        </button>
+        <button id="btn-view-logs" class="btn btn-outline">
+          <i class="fi fi-rr-database"></i> SQLite Op Logs
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Dual Device Architecture -->
+    <main class="dashboard-grid">
+      <!-- Laptop Device (Node A) -->
+      <section class="device-card" id="card-laptop">
+        <div class="card-header">
+          <div class="device-info">
+            <i class="fi fi-rr-laptop"></i>
+            <div>
+              <h3>Laptop Device</h3>
+              <span class="device-id">ID: laptop-node</span>
+            </div>
+          </div>
+          <div class="status-toggle">
+            <span class="status-label" id="status-text-laptop">Online</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-online-laptop" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Telemetry Pill Ribbon -->
+        <div class="telemetry-bar">
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-clock"></i> Vector Clock</span>
+            <span class="value code-val" id="vc-laptop">{}</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-box-alt"></i> Outbox Queue</span>
+            <span class="value outbox-badge" id="outbox-laptop">0 ops</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-list"></i> Total Ops</span>
+            <span class="value" id="totalops-laptop">0</span>
+          </div>
+        </div>
+
+        <!-- Local Data Inspector / Tasks -->
+        <div class="device-body">
+          <div class="section-title">
+            <span><i class="fi fi-rr-apps"></i> Local SQLite State (AgileSync Demo)</span>
+            <button class="btn btn-xs" onclick="openNewTaskModal('laptop-node')">
+              <i class="fi fi-rr-plus"></i> New Item
+            </button>
+          </div>
+
+          <div class="tasks-container" id="tasks-laptop">
+            <div class="empty-state">Loading state...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Sync Pipeline & Cloud Server -->
+      <section class="sync-pipeline-card">
+        <div class="pipeline-header">
+          <div class="hub-title-row">
+            <i class="fi fi-rr-cloud"></i>
+            <div>
+              <h3>Replication Relay Hub</h3>
+              <span class="device-id">server-cloud:7007</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="network-diagram">
+          <div class="node-line" id="line-laptop">
+            <span class="line-status online"></span>
+            <span class="line-label">Laptop Socket (ws)</span>
+          </div>
+
+          <div class="cloud-hub-box">
+            <div class="hub-badge"><i class="fi fi-rr-share"></i> Central Cloud Matrix</div>
+            <div class="cloud-clock-text" id="vc-server">VC: {}</div>
+          </div>
+
+          <div class="node-line" id="line-phone">
+            <span class="line-status online"></span>
+            <span class="line-label">Phone Socket (ws)</span>
+          </div>
+        </div>
+
+        <div class="crdt-legend">
+          <h4><i class="fi fi-rr-info"></i> CRDT Engine Primitives</h4>
+          <ul>
+            <li><span class="crdt-tag lww">LWW-Register</span> Title & Status (HLC Order)</li>
+            <li><span class="crdt-tag set">OR-Set</span> Tags & Assignees (Add/Tombstone)</li>
+            <li><span class="crdt-tag counter">PN-Counter</span> Priority & Score (Vector sum)</li>
+          </ul>
+        </div>
+
+        <div class="live-event-stream">
+          <h4><i class="fi fi-rr-list-check"></i> Live Sync Feed</h4>
+          <div class="feed-list" id="feed-list">
+            <div class="feed-item sys">Engine initialized. Ready for operations.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Phone Device (Node B) -->
+      <section class="device-card" id="card-phone">
+        <div class="card-header">
+          <div class="device-info">
+            <i class="fi fi-rr-mobile-button"></i>
+            <div>
+              <h3>Phone Device</h3>
+              <span class="device-id">ID: phone-node</span>
+            </div>
+          </div>
+          <div class="status-toggle">
+            <span class="status-label" id="status-text-phone">Online</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-online-phone" checked>
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Telemetry Pill Ribbon -->
+        <div class="telemetry-bar">
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-clock"></i> Vector Clock</span>
+            <span class="value code-val" id="vc-phone">{}</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-box-alt"></i> Outbox Queue</span>
+            <span class="value outbox-badge" id="outbox-phone">0 ops</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="label"><i class="fi fi-rr-list"></i> Total Ops</span>
+            <span class="value" id="totalops-phone">0</span>
+          </div>
+        </div>
+
+        <!-- Local Data Inspector / Tasks -->
+        <div class="device-body">
+          <div class="section-title">
+            <span><i class="fi fi-rr-apps"></i> Local SQLite State (AgileSync Demo)</span>
+            <button class="btn btn-xs" onclick="openNewTaskModal('phone-node')">
+              <i class="fi fi-rr-plus"></i> New Item
+            </button>
+          </div>
+
+          <div class="tasks-container" id="tasks-phone">
+            <div class="empty-state">Loading state...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal: Offline Conflict Scenario Results -->
+    <div class="modal-backdrop" id="modal-scenario">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3><i class="fi fi-rr-bolt"></i> Offline Conflict & Convergence Inspector</h3>
+          <button class="close-btn" onclick="closeModal('modal-scenario')">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-scenario-content">
+          <!-- Dynamically populated scenario results -->
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('modal-scenario')">Close Inspector</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: SQLite Operation Logs -->
+    <div class="modal-backdrop" id="modal-logs">
+      <div class="modal-card large">
+        <div class="modal-header">
+          <h3><i class="fi fi-rr-database"></i> SQLite Operation Log & Handshake Audit</h3>
+          <button class="close-btn" onclick="closeModal('modal-logs')">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="tab-ribbon">
+            <button class="tab-btn active" onclick="switchLogTab('laptop-node')">Laptop DB Log</button>
+            <button class="tab-btn" onclick="switchLogTab('phone-node')">Phone DB Log</button>
+            <button class="tab-btn" onclick="switchLogTab('server-cloud')">Server Cloud DB Log</button>
+          </div>
+          <div class="log-table-wrapper" id="log-table-container">
+            <!-- Dynamically populated table -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('modal-logs')">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
